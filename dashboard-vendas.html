@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vetra · Painel de Vendas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#0E1A2B;
+    --surface:#16253B;
+    --surface-alt:#1C2E48;
+    --hairline:#2A3C58;
+    --gold:#D4A94F;
+    --teal:#5FB3B3;
+    --text:#EDEFF4;
+    --text-muted:#8B99B0;
+    --positive:#4CAF82;
+    --negative:#E2685F;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .num{font-family:'IBM Plex Mono',monospace;}
+  .display{font-family:'Fraunces',serif;}
+
+  /* ---------- Layout shell ---------- */
+  .shell{max-width:1180px;margin:0 auto;padding:28px 24px 80px;}
+
+  /* ---------- Header ---------- */
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding-bottom:20px;border-bottom:1px solid var(--hairline);
+    flex-wrap:wrap;gap:16px;
+  }
+  .brand{display:flex;align-items:center;gap:12px;}
+  .mark{
+    width:34px;height:34px;border-radius:7px;
+    background:linear-gradient(155deg,var(--gold),#8f6f2b);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Fraunces',serif;font-weight:700;color:var(--ink);font-size:17px;
+  }
+  .brand-name{font-family:'Fraunces',serif;font-size:19px;letter-spacing:.2px;}
+  .brand-sub{font-size:11px;color:var(--text-muted);letter-spacing:.6px;text-transform:uppercase;margin-top:1px;}
+
+  .range-tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--hairline);border-radius:8px;padding:4px;}
+  .range-tabs button{
+    background:transparent;border:none;color:var(--text-muted);
+    font-family:'IBM Plex Mono',monospace;font-size:12.5px;padding:7px 13px;
+    border-radius:6px;cursor:pointer;transition:.15s;
+  }
+  .range-tabs button.active{background:var(--surface-alt);color:var(--gold);}
+  .range-tabs button:hover:not(.active){color:var(--text);}
+
+  .export-btn{
+    background:var(--gold);color:var(--ink);border:none;border-radius:8px;
+    font-family:'Inter',sans-serif;font-weight:600;font-size:13px;padding:10px 16px;
+    cursor:pointer;transition:.15s;
+  }
+  .export-btn:hover{filter:brightness(1.08);}
+
+  /* ---------- Ticker (signature element) ---------- */
+  .ticker-wrap{
+    margin-top:18px;border:1px solid var(--hairline);border-radius:9px;
+    background:var(--surface);overflow:hidden;position:relative;
+  }
+  .ticker-label{
+    position:absolute;left:0;top:0;bottom:0;display:flex;align-items:center;gap:7px;
+    padding:0 14px;background:var(--surface);z-index:2;
+    border-right:1px solid var(--hairline);font-size:11px;letter-spacing:.6px;
+    text-transform:uppercase;color:var(--text-muted);
+  }
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--positive);animation:pulse 1.6s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+  .ticker-track{display:flex;white-space:nowrap;animation:scroll 32s linear infinite;padding:12px 0 12px 150px;}
+  .ticker-track span{
+    font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--text-muted);
+    margin-right:34px;
+  }
+  .ticker-track span b{color:var(--text);font-weight:500;}
+  .ticker-track .up{color:var(--positive);}
+  .ticker-track .down{color:var(--negative);}
+  @keyframes scroll{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+  @media (prefers-reduced-motion: reduce){.ticker-track{animation:none;} .dot{animation:none;}}
+
+  /* ---------- KPI row ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px;}
+  .kpi{
+    background:var(--surface);border:1px solid var(--hairline);border-radius:10px;
+    padding:18px 18px 16px;
+  }
+  .kpi-label{font-size:11.5px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;}
+  .kpi-value{font-family:'Fraunces',serif;font-size:28px;margin-top:8px;font-weight:600;}
+  .kpi-delta{display:flex;align-items:center;gap:5px;margin-top:8px;font-size:12.5px;font-family:'IBM Plex Mono',monospace;}
+  .kpi-delta.up{color:var(--positive);}
+  .kpi-delta.down{color:var(--negative);}
+
+  /* ---------- Main grid ---------- */
+  .grid{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-top:16px;}
+  .panel{
+    background:var(--surface);border:1px solid var(--hairline);border-radius:10px;
+    padding:20px 20px 12px;
+  }
+  .panel-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;}
+  .panel-title{font-family:'Fraunces',serif;font-size:16.5px;}
+  .panel-sub{font-size:11.5px;color:var(--text-muted);font-family:'IBM Plex Mono',monospace;}
+  canvas{max-height:260px;}
+
+  /* ---------- Table ---------- */
+  .ledger{margin-top:16px;background:var(--surface);border:1px solid var(--hairline);border-radius:10px;padding:20px;}
+  table{width:100%;border-collapse:collapse;}
+  th{
+    text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;
+    color:var(--text-muted);font-weight:500;padding-bottom:10px;border-bottom:1px solid var(--hairline);
+  }
+  th:last-child,th:nth-child(3),th:nth-child(4){text-align:right;}
+  td{padding:12px 0;border-bottom:1px solid var(--hairline);font-size:13.5px;}
+  tr:last-child td{border-bottom:none;}
+  td:nth-child(3),td:nth-child(4){text-align:right;font-family:'IBM Plex Mono',monospace;}
+  .prod-name{font-weight:500;}
+  .prod-cat{color:var(--text-muted);font-size:11.5px;margin-top:2px;}
+  .bar-mini{height:4px;border-radius:2px;background:var(--surface-alt);margin-top:6px;overflow:hidden;}
+  .bar-mini i{display:block;height:100%;background:var(--gold);}
+
+  @media (max-width:860px){
+    .kpis{grid-template-columns:1fr 1fr;}
+    .grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header>
+    <div class="brand">
+      <div class="mark">V</div>
+      <div>
+        <div class="brand-name">Vetra Comércio</div>
+        <div class="brand-sub">Painel de vendas</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="range-tabs" id="rangeTabs">
+        <button data-range="7">7D</button>
+        <button data-range="30" class="active">30D</button>
+        <button data-range="90">90D</button>
+        <button data-range="365">12M</button>
+      </div>
+      <button class="export-btn" id="exportBtn">Exportar CSV</button>
+    </div>
+  </header>
+
+  <div class="ticker-wrap">
+    <div class="ticker-label"><span class="dot"></span> Pedidos ao vivo</div>
+    <div class="ticker-track" id="tickerTrack"></div>
+  </div>
+
+  <section class="kpis" id="kpiRow"></section>
+
+  <section class="grid">
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Receita ao longo do tempo</div>
+        <div class="panel-sub" id="chartRange">últimos 30 dias</div>
+      </div>
+      <canvas id="revenueChart"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Vendas por categoria</div>
+        <div class="panel-sub">% do total</div>
+      </div>
+      <canvas id="categoryChart"></canvas>
+    </div>
+  </section>
+
+  <section class="ledger">
+    <div class="panel-head">
+      <div class="panel-title">Produtos mais vendidos</div>
+      <div class="panel-sub" id="tableRange">30 dias</div>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Produto</th><th>Categoria</th><th>Unidades</th><th>Receita</th></tr>
+      </thead>
+      <tbody id="productRows"></tbody>
+    </table>
+  </section>
+
+</div>
+
+<script>
+/* ---------------- Mock data engine ---------------- */
+const categories = ["Eletrônicos","Casa & Decoração","Moda","Beleza","Esporte"];
+const products = [
+  {name:"Fone Bluetooth Aria", cat:"Eletrônicos"},
+  {name:"Luminária Nômade", cat:"Casa & Decoração"},
+  {name:"Jaqueta Corta-Vento", cat:"Moda"},
+  {name:"Sérum Facial Lumin", cat:"Beleza"},
+  {name:"Garrafa Térmica Trilha", cat:"Esporte"},
+  {name:"Caixa de Som Onda", cat:"Eletrônicos"},
+  {name:"Tapete Trama", cat:"Casa & Decoração"},
+  {name:"Tênis Corrida Vento", cat:"Esporte"},
+];
+
+function seededRandom(seed){
+  let s = seed;
+  return () => {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
+
+function buildSeries(days){
+  const rand = seededRandom(days * 17 + 3);
+  const base = 4200;
+  const points = [];
+  for(let i=days;i>=0;i--){
+    const wobble = Math.sin(i/4) * 600 + (rand()-0.5) * 1400;
+    const value = Math.max(900, base + wobble + i*3);
+    const d = new Date();
+    d.setDate(d.getDate()-i);
+    points.push({date:d, value: Math.round(value)});
+  }
+  return points;
+}
+
+function fmtBRL(n){
+  return n.toLocaleString('pt-BR', {style:'currency', currency:'BRL', maximumFractionDigits:0});
+}
+function fmtDate(d){
+  return d.toLocaleDateString('pt-BR', {day:'2-digit', month:'short'});
+}
+
+let revenueChart, categoryChart;
+
+function renderDashboard(days){
+  const series = buildSeries(days);
+  const total = series.reduce((a,p)=>a+p.value,0);
+  const orders = Math.round(total / (140 + days%20));
+  const avgTicket = total/orders;
+  const prevTotal = total * (0.88 + (days%7)*0.01);
+  const growth = ((total-prevTotal)/prevTotal*100);
+  const conv = (2.1 + (days%5)*0.15);
+
+  document.getElementById('chartRange').textContent =
+    days===7 ? 'últimos 7 dias' : days===30 ? 'últimos 30 dias' : days===90 ? 'últimos 90 dias' : 'últimos 12 meses';
+  document.getElementById('tableRange').textContent =
+    days===7 ? '7 dias' : days===30 ? '30 dias' : days===90 ? '90 dias' : '12 meses';
+
+  /* KPI cards */
+  const kpis = [
+    {label:"Receita total", value: fmtBRL(total), delta: growth, unit:"vs. período anterior"},
+    {label:"Pedidos", value: orders.toLocaleString('pt-BR'), delta: growth*0.7, unit:"vs. período anterior"},
+    {label:"Ticket médio", value: fmtBRL(avgTicket), delta: growth*0.3, unit:"vs. período anterior"},
+    {label:"Taxa de conversão", value: conv.toFixed(1)+"%", delta: growth*0.5, unit:"vs. período anterior"},
+  ];
+  document.getElementById('kpiRow').innerHTML = kpis.map(k=>{
+    const up = k.delta >= 0;
+    return `<div class="kpi">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-delta ${up?'up':'down'}">${up?'▲':'▼'} ${Math.abs(k.delta).toFixed(1)}% <span style="color:var(--text-muted)">${k.unit}</span></div>
+    </div>`;
+  }).join('');
+
+  /* Revenue line chart */
+  const labels = series.filter((_,i)=> i % Math.ceil(series.length/12) === 0).map(p=>fmtDate(p.date));
+  const dataPts = series.filter((_,i)=> i % Math.ceil(series.length/12) === 0).map(p=>p.value);
+
+  if(revenueChart) revenueChart.destroy();
+  const ctx = document.getElementById('revenueChart').getContext('2d');
+  const gradient = ctx.createLinearGradient(0,0,0,240);
+  gradient.addColorStop(0,'rgba(212,169,79,0.35)');
+  gradient.addColorStop(1,'rgba(212,169,79,0)');
+  revenueChart = new Chart(ctx, {
+    type:'line',
+    data:{ labels, datasets:[{
+      data:dataPts, borderColor:'#D4A94F', backgroundColor:gradient,
+      fill:true, tension:.35, pointRadius:0, borderWidth:2.2,
+    }]},
+    options:{
+      responsive:true,
+      plugins:{legend:{display:false}, tooltip:{
+        backgroundColor:'#1C2E48', borderColor:'#2A3C58', borderWidth:1,
+        titleFont:{family:'IBM Plex Mono'}, bodyFont:{family:'IBM Plex Mono'},
+        callbacks:{label: c => fmtBRL(c.parsed.y)}
+      }},
+      scales:{
+        x:{grid:{display:false}, ticks:{color:'#8B99B0', font:{family:'IBM Plex Mono', size:11}}},
+        y:{grid:{color:'#2A3C58'}, ticks:{color:'#8B99B0', font:{family:'IBM Plex Mono', size:11},
+          callback:v=>'R$ '+(v/1000).toFixed(1)+'k'}}
+      }
+    }
+  });
+
+  /* Category donut */
+  const rand = seededRandom(days*3+1);
+  const catValues = categories.map(()=> 0.6 + rand());
+  const catSum = catValues.reduce((a,b)=>a+b,0);
+  const catPct = catValues.map(v=> Math.round(v/catSum*100));
+
+  if(categoryChart) categoryChart.destroy();
+  categoryChart = new Chart(document.getElementById('categoryChart'), {
+    type:'doughnut',
+    data:{ labels:categories, datasets:[{
+      data:catPct,
+      backgroundColor:['#D4A94F','#5FB3B3','#7A8FB3','#8f6f2b','#3E5470'],
+      borderColor:'#16253B', borderWidth:3,
+    }]},
+    options:{
+      responsive:true, cutout:'62%',
+      plugins:{legend:{position:'bottom', labels:{color:'#8B99B0', font:{family:'Inter', size:11}, boxWidth:9, padding:12}},
+        tooltip:{callbacks:{label:c=>c.label+': '+c.parsed+'%'}}}
+    }
+  });
+
+  /* Product table */
+  const rows = products.map((p,i)=>{
+    const units = Math.round(30 + rand()*(120 + days));
+    const revenue = units * (60 + (i*17)%140);
+    return {...p, units, revenue};
+  }).sort((a,b)=>b.revenue-a.revenue).slice(0,6);
+  const maxRev = Math.max(...rows.map(r=>r.revenue));
+
+  document.getElementById('productRows').innerHTML = rows.map(r=>`
+    <tr>
+      <td>
+        <div class="prod-name">${r.name}</div>
+        <div class="bar-mini"><i style="width:${(r.revenue/maxRev*100).toFixed(0)}%"></i></div>
+      </td>
+      <td class="prod-cat">${r.cat}</td>
+      <td>${r.units}</td>
+      <td>${fmtBRL(r.revenue)}</td>
+    </tr>`).join('');
+
+  /* Ticker */
+  const names = ["Ana P.","Marcos S.","Júlia R.","Carlos M.","Beatriz L.","Rafael T.","Camila F.","Diego A."];
+  const items = Array.from({length:14}, (_,i)=>{
+    const prod = products[Math.floor(rand()*products.length)];
+    const client = names[Math.floor(rand()*names.length)];
+    const value = fmtBRL(80 + rand()*420);
+    const isUp = rand() > 0.15;
+    return `<span>${isUp?'●':'○'} <b>${client}</b> comprou ${prod.name} — <span class="${isUp?'up':'down'}">${value}</span></span>`;
+  });
+  document.getElementById('tickerTrack').innerHTML = items.join('') + items.join('');
+}
+
+/* ---------------- Interactions ---------------- */
+document.getElementById('rangeTabs').addEventListener('click', e=>{
+  if(e.target.tagName !== 'BUTTON') return;
+  document.querySelectorAll('#rangeTabs button').forEach(b=>b.classList.remove('active'));
+  e.target.classList.add('active');
+  renderDashboard(parseInt(e.target.dataset.range));
+});
+
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const rows = [...document.querySelectorAll('#productRows tr')].map(tr=>{
+    const cells = tr.querySelectorAll('td');
+    return [cells[0].querySelector('.prod-name').textContent, cells[1].textContent, cells[2].textContent, cells[3].textContent].join(',');
+  });
+  const csv = ['Produto,Categoria,Unidades,Receita', ...rows].join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'produtos-mais-vendidos.csv'; a.click();
+  URL.revokeObjectURL(url);
+});
+
+renderDashboard(30);
+</script>
+</body>
+</html>
